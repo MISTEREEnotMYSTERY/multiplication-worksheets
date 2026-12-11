@@ -40,8 +40,10 @@ main{display:flex;gap:14px;padding:14px;align-items:flex-start}
 </style></head><body>
 <header><b>Worksheet Generator</b>
 <button data-m="def">Default</button><button data-m="0">Random: Easy</button><button data-m="1">Random: Moderate</button><button data-m="2">Random: Difficult</button>
-<small>PDF: use Export → PDF</small></header>
+<button id="pdf">⬇ Save A4 PDF</button><small id="msg"></small></header>
 <main><div id="ed"></div><div id="pv"></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const IT=['apple','banana','orange','pear'];
 const S={apple:'🍎',banana:'🍌',orange:'🍊',pear:'🍐'};
@@ -85,4 +87,14 @@ function gen(lv){const E=[2,3,4,5,10],H=[6,7,8,9],P=[];
 document.querySelector('header').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==null)return;
  if(m=='def')st=JSON.parse(JSON.stringify(DEF));else gen(+m);ed();pv()});
 ed();pv();
+const pb=document.getElementById('pdf'),msg=document.getElementById('msg');
+pb.onclick=async()=>{pb.disabled=true;msg.textContent='Making PDF…';
+ try{const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),ps=document.querySelectorAll('.page');
+  for(let i=0;i<ps.length;i++){const c=await html2canvas(ps[i],{scale:3,backgroundColor:'#fff'});if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297)}
+  const blob=doc.output('blob'),name='repeated-addition-worksheet.pdf';
+  const dl=window.claude?.use?await claude.use('downloads'):null;
+  if(dl){await dl.save({filename:name,data:blob});msg.textContent='Saved ✓'}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();msg.textContent='Saved ✓'}
+ }catch(e){msg.textContent=e&&e.code=='declined'?'Save cancelled':'Could not save: '+(e&&e.message||e)}
+ pb.disabled=false};
 </script></body></html>
